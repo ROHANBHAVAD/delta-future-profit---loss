@@ -1,6 +1,6 @@
 # Delta Simple Calculator
 
-A lightweight, mobile-first calculator for Delta Exchange India perpetual futures. Search a contract, start with its latest live price as the entry, enter an exit price and quantity, and see an estimated profit or loss. The calculator never connects to an account or places trades.
+A lightweight, mobile-first calculator for Delta Exchange India crypto futures profit/loss and liquidation price using public market data. Search a contract, start with its latest live price as the entry, enter an exit price and quantity, and see profit or loss. Liquidation price is reported as unavailable when Delta's public data is insufficient for a reliable estimate. The calculator never connects to an account or places trades.
 
 ## Stack
 
