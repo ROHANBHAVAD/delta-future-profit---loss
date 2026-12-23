@@ -1,5 +1,5 @@
-import { fetchDelta, setJsonHeaders } from "../server/delta";
-import type { ApiRequest, ApiResponse } from "../server/http";
+import { fetchDelta, setJsonHeaders } from "../server/delta.js";
+import type { ApiRequest, ApiResponse } from "../server/http.js";
 
 interface DeltaProduct {
   id: number;
