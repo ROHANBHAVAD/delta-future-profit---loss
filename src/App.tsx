@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calculator, CircleHelp } from "lucide-react";
+import { calculateFees } from "./calculations/fees";
 import { calculateLiquidation } from "./calculations/liquidation";
 import { calculateProfitLoss } from "./calculations/profitLoss";
 import { CryptoSearch } from "./components/CryptoSearch";
@@ -14,11 +15,22 @@ import "./index.css";
 
 interface Preferences {
   selectedSymbol?: string;
-  position?: PositionFields;
+  position?: Partial<PositionFields>;
   entryManuallyEdited?: boolean;
 }
 
 const STORAGE_KEY = "delta-simple-calculator-v1";
+const DEFAULT_POSITION: PositionFields = {
+  side: "long",
+  entryPrice: "",
+  exitPrice: "",
+  quantity: "",
+  leverage: "10",
+  additionalMargin: "",
+  entryExecution: "taker",
+  exitExecution: "taker",
+  fundingEvents: "0"
+};
 
 function readPreferences(): Preferences {
   try {
@@ -38,12 +50,7 @@ export default function App() {
   const [reloadContracts, setReloadContracts] = useState(0);
   const [selectedSymbol, setSelectedSymbol] = useState(initialPreferences.selectedSymbol ?? "BTCUSD");
   const [position, setPosition] = useState<PositionFields>(
-    initialPreferences.position ?? {
-      side: "long",
-      entryPrice: "",
-      exitPrice: "",
-      quantity: ""
-    }
+    { ...DEFAULT_POSITION, ...initialPreferences.position }
   );
   const [entryManuallyEdited, setEntryManuallyEdited] = useState(
     initialPreferences.entryManuallyEdited ?? Boolean(initialPreferences.position?.entryPrice)
@@ -56,6 +63,10 @@ export default function App() {
   const entry = parsePositive(position.entryPrice);
   const exit = parsePositive(position.exitPrice);
   const quantity = parsePositive(position.quantity);
+  const leverage = parsePositive(position.leverage);
+  const additionalMargin = parseNonNegative(position.additionalMargin);
+  const fundingEvents = parseNonNegativeInteger(position.fundingEvents);
+  const calculationTicker = marketConnected ? ticker : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,6 +106,14 @@ export default function App() {
   }, [marketConnected, ticker, entryManuallyEdited]);
 
   useEffect(() => {
+    const maximum = Number(contract?.defaultLeverage);
+    const current = Number(position.leverage);
+    if (Number.isFinite(maximum) && maximum >= 1 && Number.isFinite(current) && current > maximum) {
+      setPosition((previous) => ({ ...previous, leverage: String(maximum) }));
+    }
+  }, [contract?.defaultLeverage, contract?.symbol, position.leverage]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -107,19 +126,65 @@ export default function App() {
 
   const result = useMemo(() => {
     if (!contract || entry === null || exit === null || quantity === null) return null;
-    try {
-      return calculateProfitLoss({ side: position.side, entryPrice: entry, exitPrice: exit, quantity }, contract);
-    } catch {
-      return null;
-    }
+    return calculateProfitLoss({ side: position.side, entryPrice: entry, exitPrice: exit, quantity }, contract);
   }, [contract, entry, exit, quantity, position.side]);
 
-  const liquidation = calculateLiquidation(contract);
+  const fees = useMemo(() => {
+    if (!contract || entry === null || exit === null || quantity === null) return null;
+    if (fundingEvents === null) {
+      return { available: false as const, reason: "Funding events must be a non-negative whole number." };
+    }
+    return calculateFees(
+      {
+        side: position.side,
+        entryPrice: entry,
+        exitPrice: exit,
+        quantity,
+        entryExecution: position.entryExecution,
+        exitExecution: position.exitExecution,
+        fundingEvents
+      },
+      contract,
+      calculationTicker
+    );
+  }, [
+    contract,
+    entry,
+    exit,
+    quantity,
+    position.side,
+    position.entryExecution,
+    position.exitExecution,
+    fundingEvents,
+    calculationTicker
+  ]);
+
+  const liquidation = useMemo(() => {
+    if (!contract) return { available: false as const, reason: "Select a contract to estimate liquidation." };
+    if (entry === null || quantity === null || leverage === null || additionalMargin === null) {
+      return {
+        available: false as const,
+        reason: "Enter a valid entry price, quantity, leverage, and additional margin."
+      };
+    }
+    return calculateLiquidation(contract, {
+      side: position.side,
+      entryPrice: entry,
+      quantity,
+      leverage,
+      additionalMargin,
+      markPrice: calculationTicker?.markPrice ?? null
+    });
+  }, [contract, entry, quantity, leverage, additionalMargin, position.side, calculationTicker]);
 
   function selectContract(next: Contract) {
     setSelectedSymbol(next.symbol);
     setPosition((previous) => ({
       ...previous,
+      leverage:
+        next.defaultLeverage && Number.isFinite(Number(next.defaultLeverage))
+          ? String(Math.min(Number(previous.leverage) || 1, Number(next.defaultLeverage)))
+          : previous.leverage,
       entryPrice: "",
       exitPrice: "",
       quantity: ""
@@ -160,13 +225,14 @@ export default function App() {
 
       <PositionInput
         value={position}
+        contract={contract}
         onChange={setPosition}
         entryManuallyEdited={entryManuallyEdited}
         onEntryEdit={() => setEntryManuallyEdited(true)}
         priceStatus={marketConnected ? "live" : market.loading ? "connecting" : "disconnected"}
       />
 
-      <ResultsCard result={result} liquidation={liquidation} />
+      <ResultsCard result={result} fees={fees} liquidation={liquidation} />
 
       <p className="safety-note">
         <CircleHelp size={15} />
@@ -183,4 +249,15 @@ export default function App() {
       </footer>
     </main>
   );
+}
+
+function parseNonNegative(value: string): number | null {
+  if (value.trim() === "") return 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function parseNonNegativeInteger(value: string): number | null {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
 }

@@ -5,6 +5,9 @@ interface DeltaTicker {
   symbol: string;
   close?: number | string;
   timestamp?: number;
+  mark_price?: number | string;
+  spot_price?: number | string;
+  funding_rate?: number | string;
 }
 
 interface TickerResponse {
@@ -15,6 +18,16 @@ interface TickerResponse {
 function isPositiveNumber(value: unknown): boolean {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0;
+}
+
+function positiveNumberOrNull(value: unknown): number | null {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function finiteNumberOrNull(value: unknown): number | null {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function isFreshTimestamp(timestamp: unknown): timestamp is number {
@@ -67,7 +80,10 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     return response.status(200).json({
       symbol,
       lastPrice: Number(payload.result.close),
-      timestamp: payload.result.timestamp
+      timestamp: payload.result.timestamp,
+      markPrice: positiveNumberOrNull(payload.result.mark_price),
+      indexPrice: positiveNumberOrNull(payload.result.spot_price),
+      fundingRatePercent: finiteNumberOrNull(payload.result.funding_rate)
     });
   } catch {
     return response.status(502).json({ error: "Unable to reach Delta Exchange live prices." });

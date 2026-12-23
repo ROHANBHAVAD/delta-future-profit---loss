@@ -43,9 +43,13 @@ P&L uses the contract-specific API multiplier:
 - Long = `(exit price - entry price) × quantity × contract_value`
 - Short = `(entry price - exit price) × quantity × contract_value`
 
-The result is gross P&L in USD, before trading fees and funding. This simple interface does not estimate those items.
+Net P&L subtracts the contract's live Delta API maker or taker commission rate for each fill, plus 18% GST on those trading fees, as described on Delta's [fee page](https://www.delta.exchange/fees). The fee selectors are independent for entry and exit. Actual maker/taker classification depends on how an order fills; private account discounts, slippage, and taxes other than the published GST are not known to this public-data calculator.
 
-**Liquidation price is intentionally unavailable.** Delta's [isolated liquidation guide](https://guides.delta.exchange/delta-exchange-india-user-guide/trading-guide/margin-explainer/margin-explainer/liquidation-of-isolated-margin-positions.md) and [margin guide](https://guides.delta.exchange/delta-exchange-india-user-guide/trading-guide/margin-explainer/margin-explainer.md) describe position-margin and position-size risk-tier requirements. Public product data does not expose all required risk tiers or the user's actual allocated margin. A liquidation price cannot be safely computed from just entry and quantity, so the app says so rather than showing an invented estimate.
+Funding is an estimate based on the selected number of funding events, the current Delta ticker funding rate, and the current index price. Delta's [funding guide](https://guides.delta.exchange/delta-exchange-india-user-guide/derivatives-guide/docs.md) explains that funding is exchanged between longs and shorts at scheduled events and rates can change. It is not a guaranteed forecast of future payments.
+
+The liquidation display uses Delta's [isolated liquidation guide](https://guides.delta.exchange/delta-exchange-india-user-guide/trading-guide/margin-explainer/margin-explainer/liquidation-of-isolated-margin-positions.md) and [margin guide](https://guides.delta.exchange/delta-exchange-india-user-guide/trading-guide/margin-explainer/margin-explainer.md): available contract margin floors, scaling factors, and maximum-leverage notional are read from the public product API; the user supplies leverage and optional additional isolated margin. The estimate solves for the mark price where position margin after unrealized P&L reaches maintenance margin. It assumes isolated margin and does not know the user's actual allocated margin, account adjustments, or fees/funding already applied. Cross-margin liquidation is not estimated. If required Delta specifications are missing or the selected leverage exceeds the product limit, the app clearly reports the estimate as unavailable. Delta uses mark price, not last-traded price, to trigger liquidation.
+
+The calculator supports USD-settled linear perpetuals only. It does not include settlement charges for expiring products, liquidation penalties, slippage, deposit/withdrawal fees, or taxes beyond the published GST calculation.
 
 ## Vercel deployment
 
@@ -73,4 +77,4 @@ Share an install link by adding `?install=1` to the deployed site URL, for examp
 
 ## Disclaimer
 
-This is an informational calculator, not financial advice or a trading service, and it is not intended to cause harm. It never accesses exchange accounts or places trades. Crypto futures are high risk and can result in substantial losses. Results are gross estimates that exclude fees and funding, and a liquidation price is unavailable when public exchange data is not sufficient for a reliable estimate. Verify information independently before making financial decisions.
+This is an informational calculator, not financial advice or a trading service, and it is not intended to cause harm. It never accesses exchange accounts or places trades. Crypto futures are high risk and can result in substantial losses. Net P&L and liquidation prices are estimates, not account-specific guarantees; fee tiers, funding, margin allocations, and exchange specifications can change. Verify costs and liquidation details in Delta Exchange before making financial decisions.

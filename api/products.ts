@@ -9,6 +9,16 @@ interface DeltaProduct {
   trading_status?: string;
   notional_type?: string;
   contract_value?: string;
+  maker_commission_rate?: string | null;
+  taker_commission_rate?: string | null;
+  initial_margin?: string | null;
+  maintenance_margin?: string | null;
+  max_leverage_notional?: string | null;
+  initial_margin_scaling_factor?: string | null;
+  maintenance_margin_scaling_factor?: string | null;
+  default_leverage?: string | null;
+  ui_config?: { leverage_slider_values?: number[] };
+  product_specs?: { rate_exchange_interval?: number; expiry_interval?: number };
   underlying_asset?: { symbol?: string };
   quoting_asset?: { symbol?: string };
   settling_asset?: { symbol?: string };
@@ -59,7 +69,22 @@ export default async function handler(_request: ApiRequest, response: ApiRespons
         contractMultiplier: product.contract_value,
         underlying: product.underlying_asset?.symbol ?? "",
         quoteCurrency: product.quoting_asset?.symbol ?? "",
-        settlementCurrency: product.settling_asset?.symbol ?? ""
+        settlementCurrency: product.settling_asset?.symbol ?? "",
+        makerCommissionRate: product.maker_commission_rate ?? null,
+        takerCommissionRate: product.taker_commission_rate ?? null,
+        initialMarginPercent: product.initial_margin ?? null,
+        maintenanceMarginPercent: product.maintenance_margin ?? null,
+        maxLeverageNotional: product.max_leverage_notional ?? null,
+        initialMarginScalingFactor: product.initial_margin_scaling_factor ?? null,
+        maintenanceMarginScalingFactor: product.maintenance_margin_scaling_factor ?? null,
+        defaultLeverage: product.default_leverage ?? null,
+        leverageOptions: (product.ui_config?.leverage_slider_values ?? []).filter(
+          (value) => Number.isFinite(value) && value >= 1
+        ),
+        fundingIntervalSeconds:
+          product.product_specs?.rate_exchange_interval ??
+          product.product_specs?.expiry_interval ??
+          null
       }))
       .sort((left, right) => left.symbol.localeCompare(right.symbol));
 

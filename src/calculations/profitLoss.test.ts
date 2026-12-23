@@ -10,13 +10,25 @@ const btcContract: Contract = {
   contractMultiplier: "0.001",
   underlying: "BTC",
   quoteCurrency: "USD",
-  settlementCurrency: "USD"
+  settlementCurrency: "USD",
+  makerCommissionRate: "0.0002",
+  takerCommissionRate: "0.0005",
+  initialMarginPercent: "0.5",
+  maintenanceMarginPercent: "0.25",
+  maxLeverageNotional: "100000",
+  initialMarginScalingFactor: "0.0000025",
+  maintenanceMarginScalingFactor: "0.00000125",
+  defaultLeverage: "200",
+  leverageOptions: [1, 10, 25, 50, 100, 150, 200],
+  fundingIntervalSeconds: 28800
 };
 
 describe("calculateProfitLoss", () => {
   it("calculates long P&L and notionals using the product contract multiplier", () => {
     expect(calculateProfitLoss({ side: "long", entryPrice: 100, exitPrice: 110, quantity: 3 }, btcContract)).toEqual({
-      grossProfitLoss: 0.03
+      grossProfitLoss: 0.03,
+      entryNotional: 0.3,
+      exitNotional: 0.33
     });
   });
 

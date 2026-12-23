@@ -9,6 +9,8 @@ export interface ProfitLossInput {
 
 export interface ProfitLossResult {
   grossProfitLoss: number;
+  entryNotional: number;
+  exitNotional: number;
 }
 
 export function calculateProfitLoss(input: ProfitLossInput, contract: Contract): ProfitLossResult {
@@ -22,5 +24,10 @@ export function calculateProfitLoss(input: ProfitLossInput, contract: Contract):
   }
 
   const priceMove = input.side === "long" ? input.exitPrice - input.entryPrice : input.entryPrice - input.exitPrice;
-  return { grossProfitLoss: priceMove * input.quantity * multiplier };
+  const contractUnits = input.quantity * multiplier;
+  return {
+    grossProfitLoss: priceMove * contractUnits,
+    entryNotional: input.entryPrice * contractUnits,
+    exitNotional: input.exitPrice * contractUnits
+  };
 }
