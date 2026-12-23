@@ -170,12 +170,16 @@ export default function App() {
 
       <p className="safety-note">
         <CircleHelp size={15} />
-        <span>Gross P&amp;L only, before fees and funding. No orders or account access.</span>
+        <span>
+          Informational estimates only, not financial advice. Futures are high risk; no orders or
+          account access.
+        </span>
       </p>
 
       <footer className="app-footer">
         <span>Prices refresh every 4 seconds</span>
         <span>Live prices are not cached offline</span>
+        <a className="install-link" href="/?install=1">Install link</a>
       </footer>
     </main>
   );

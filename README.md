@@ -49,10 +49,10 @@ The result is gross P&L in USD, before trading fees and funding. This simple int
 
 ## Vercel deployment
 
-1. Put the project in a GitHub repository and push the files.
-2. In Vercel, choose **Add New → Project** and import that GitHub repository.
+1. Sign in at [Vercel](https://vercel.com) and choose **Add New → Project**.
+2. Import `ROHANBHAVAD/delta-future-profit---loss` from GitHub.
 3. Use the Vite preset, build command `npm run build`, and output directory `dist`.
-4. Choose **Deploy**. Vercel serves the public-data functions from `api/` at the same origin as the app.
+4. Choose **Deploy**. Vercel serves the public-data functions from `api/` at the same origin as the app. Future pushes to `main` deploy automatically.
 5. After deployment, open `/api/products` and `/api/ticker/BTCUSD` on your Vercel domain. Both should return JSON; the ticker response should include a current `lastPrice`.
 
 You can also deploy from this folder with the Vercel CLI:
@@ -67,4 +67,10 @@ No secrets or environment variables are required. No account or trading endpoint
 
 ## Install the PWA
 
-Deploy over HTTPS or open a production preview. On Android Chrome, choose **Install app** / **Add to Home screen**. The manifest uses standalone mode and 192px/512px icons. The service worker precaches static app assets only; live market data is never cached as current.
+The app shows its install dialog on each visit until installed. Browser security rules prevent a website from forcing or repeatedly displaying the native install confirmation: visitors must tap **Install app**, then accept or cancel in the browser's own dialog. When a browser does not support that prompt, its menu can be used to choose **Install app** or **Add to Home screen**.
+
+Share an install link by adding `?install=1` to the deployed site URL, for example `https://your-project.vercel.app/?install=1`. The site also shows an **Install link** in its footer. Deploy over HTTPS. On Android Chrome, the manifest uses standalone mode and 192px/512px icons. The service worker precaches static app assets only; live market data is never cached as current.
+
+## Disclaimer
+
+This is an informational calculator, not financial advice or a trading service, and it is not intended to cause harm. It never accesses exchange accounts or places trades. Crypto futures are high risk and can result in substantial losses. Results are gross estimates that exclude fees and funding, and a liquidation price is unavailable when public exchange data is not sufficient for a reliable estimate. Verify information independently before making financial decisions.
